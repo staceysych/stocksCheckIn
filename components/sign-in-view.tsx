@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { GOOGLE_CLIENT_ID, useGoogleSession } from '@/lib/google-auth'
@@ -33,15 +33,18 @@ export function SignInView() {
   const [pending, setPending] = useState(false)
   const misconfigured = status === 'misconfigured' || !GOOGLE_CLIENT_ID
 
-  const onSignIn = async () => {
-    setPending(true)
-    try {
-      await signIn()
-    } catch {
-      // The session store already holds the error message.
-    } finally {
-      setPending(false)
+  useEffect(() => {
+    // Pressing Back from Google can restore this page exactly as it was left, spinner included.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false)
     }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
+
+  const onSignIn = () => {
+    setPending(true)
+    signIn()
   }
 
   return (
@@ -109,8 +112,8 @@ function SetupInstructions() {
         <li>Configure the OAuth consent screen and add yourself as a test user.</li>
         <li>Create an OAuth client ID of type Web application.</li>
         <li>
-          Add <code className="text-foreground whitespace-nowrap">http://localhost:3001</code> to Authorized JavaScript
-          origins.
+          Add <code className="text-foreground whitespace-nowrap">http://localhost:3001/</code> to Authorized redirect
+          URIs, including the trailing slash.
         </li>
         <li>
           Put the client ID in <code className="text-foreground whitespace-nowrap">.env.local</code> as{' '}
